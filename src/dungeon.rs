@@ -18,6 +18,13 @@ struct Room {
     entities: Vec<Entity>
 }
 
+#[derive(Copy, Clone)]
+pub enum Obstacle {
+    Nothing = 0,
+    Wall = 1,
+    Exit = 2,
+}
+
 pub struct Dungeon {
     pub level_number: usize,
     pub rows: usize,
@@ -151,13 +158,30 @@ impl Dungeon {
     }
     
     // DUNGEON GFX
-    pub fn position_is_an_obstacle(&mut self, x: usize, y: usize) -> bool {
+    pub fn position_is_an_obstacle(&mut self, x: usize, y: usize) -> Obstacle {
+        let mut collider: Obstacle = Obstacle::Nothing;
+
         let room_to_check: &Room = self.get_room_by_entity_pos(x, y);
 
         match char_in_image(room_to_check.img_idx, x % BASE_ROOM_SIZE_ON_SCREEN, y % BASE_ROOM_SIZE_ON_SCREEN){
-            '#' => return true, 
-            _ => return false
+            '#' => collider = Obstacle::Wall, 
+            _ => ()
         }
+
+        let row = y/BASE_ROOM_SIZE_ON_SCREEN;
+        let col = x/BASE_ROOM_SIZE_ON_SCREEN;
+
+        for idx in 0..self.get_n_entities_in_room(row, col) {
+            let ent: &Entity =  self.get_entity_in_room_by_idx(row, col, idx);
+            let ent_x = ent.entity_pos_x;
+            let ent_y = ent.entity_pos_y;
+
+            if (x == ent_x) & (y == ent_y) {
+                collider = ent.entity_type.obstacle_type;
+            }
+        }
+
+        return collider;
     }
 
     pub fn get_the_image_idx_of_a_room(&mut self, row: usize, col: usize) -> usize {

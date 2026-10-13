@@ -6,7 +6,7 @@ use crossterm::terminal::{EnterAlternateScreen, LeaveAlternateScreen, ClearType,
 use crate::RenderableScene;
 use crate::gfx::Layout;
 use crate::dir::{Dir};
-use crate::dungeon::Dungeon;
+use crate::dungeon::{Dungeon, Obstacle};
 
 static BASE_ARMOR                  : usize = 0;
 static BASE_SPEED                  : usize = 2;
@@ -152,13 +152,18 @@ impl GameVars {
         }
 
         match self.dungeon.position_is_an_obstacle(new_x, new_y) {
-            false =>  {
+            Obstacle::Nothing =>  {
                 self.hero_pos_y = new_y;
                 self.hero_pos_x = new_x;
                 self.add_log(log);
             },
-            true => {
+            Obstacle::Wall => {
                 self.add_log("You went into wall...".to_string());
+            }
+            Obstacle::Exit => {
+                self.hero_pos_y = new_y;
+                self.hero_pos_x = new_x;
+                self.add_log("You have found exit!".to_string());
             }
         }
         
