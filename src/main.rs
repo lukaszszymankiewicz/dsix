@@ -7,14 +7,19 @@ mod gfx;
 mod windows;
 mod scenes;
 
+use std::env;
+
 use crate::gfx::RenderableScene;
 use crate::game::Game;
-use crate::scenes::{GreetingScene, MainDungeonScene};
+use crate::scenes::GreetingScene;
 use crate::dir::Dir;
 
 
 fn main() {
     // GAME
+    unsafe {
+        env::set_var("RUST_BACKTRACE", "1");
+    }
     let initial_scene = Box::new(GreetingScene);
     let mut game: Game = Game::new(initial_scene);     
     game.run_game_loop();
@@ -30,3 +35,6 @@ fn main() {
     //     game.current_scene.add_new_window_to_layout(DebugMapWindowContent, 20, 20, 24, 6, false, ' ');
     //     game.vars.visit_all_rooms();
     // }
+    //
+    //
+// TODO: touching exit should move you to next level

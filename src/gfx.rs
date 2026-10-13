@@ -3,8 +3,6 @@ use std::io;
 
 use crate::game::{GameVars, ControlSignal};
 
-use crate::windows::WindowSkullImageContent;
-
 #[allow(nonstandard_style)]
 #[non_exhaustive]
 pub struct GFX_IDX;
@@ -32,6 +30,14 @@ impl GFX_IDX {
     pub const ENTITY_HERO            : usize = 17 ;
     pub const ENTITY_EXIT            : usize = 18 ;
     pub const DECORATION_SKULL       : usize = 19 ;
+}
+
+#[derive(Clone)]
+pub enum HorizontalJustification {
+    Left = 0,
+    Center = 1,
+    Right = 2,
+    NotAny = 3
 }
 
 static GRAPHICS: [RawImage; 20] = [
@@ -139,6 +145,34 @@ impl TerminalImage {
             pos_x,
             pos_y,
             end_x: pos_x + len as isize,
+            end_y: pos_y + 1,
+        }
+    }
+
+    pub fn with_horizontal_justified_text(
+        text: String,
+        just: HorizontalJustification,
+        pos_x: isize,
+        pos_y: isize,
+        _rows: usize,
+        cols: usize,
+    ) -> TerminalImage {
+        let len = text.len();
+
+        let justified_pos_x: isize = match just {
+            HorizontalJustification::Left => 0,
+            HorizontalJustification::Center => (cols as isize - len as isize) / 2,
+            HorizontalJustification::Right => cols as isize - len as isize,
+            HorizontalJustification::NotAny => pos_x,
+        };
+
+        TerminalImage {
+            gfx: text,
+            rows: 1,
+            cols: len,
+            pos_x: justified_pos_x,
+            pos_y,
+            end_x: justified_pos_x + len as isize,
             end_y: pos_y + 1,
         }
     }
@@ -260,6 +294,14 @@ impl Layout {
             }
 
             for line in trim_up as usize..(img.rows - trim_down) {
+                
+                // if size of trimming is bigger than size of render, nothing should be rendered
+                // and the calculations should not be done 
+                // line*img.cols + img.cols - trim_right; <- results in overflow
+                if trim_right > line*img.cols + img.cols {
+                    continue
+                }
+
                 let left = line*img.cols + trim_left as usize;
                 let right = line*img.cols + img.cols - trim_right;
                 

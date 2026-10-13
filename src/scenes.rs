@@ -29,7 +29,7 @@ impl RenderableScene for MainDungeonScene {
 
     fn correspond_to_controls(&self, vars: &mut GameVars) -> ControlSignal {
         
-        let mut control_signal: ControlSignal = ControlSignal::DoNothingBitchSlap;
+        let control_signal: ControlSignal;
 
         match read() {
             Ok(k) => match k {
@@ -45,7 +45,7 @@ impl RenderableScene for MainDungeonScene {
         return control_signal;
     }
 
-    fn dispatch_scene(&self, vars: &mut GameVars) -> Box<dyn RenderableScene> {
+    fn dispatch_scene(&self, _vars: &mut GameVars) -> Box<dyn RenderableScene> {
         return Box::new(MainDungeonScene);
     }
 }
@@ -58,9 +58,9 @@ impl RenderableScene for GreetingScene {
         layout.add_new_window_to_layout(GreetingWindowContent, 13, 30, 24, 6, true, ' ');
     }
 
-    fn correspond_to_controls(&self, vars: &mut GameVars) -> ControlSignal {
+    fn correspond_to_controls(&self, _vars: &mut GameVars) -> ControlSignal {
 
-        let mut control_signal: ControlSignal = ControlSignal::DoNothingBitchSlap;
+        let control_signal: ControlSignal;
 
         match read() {
             Ok(k) => match k {
@@ -73,7 +73,7 @@ impl RenderableScene for GreetingScene {
         return control_signal;
     }
 
-    fn dispatch_scene(&self, vars: &mut GameVars) -> Box<dyn RenderableScene> {
+    fn dispatch_scene(&self, _vars: &mut GameVars) -> Box<dyn RenderableScene> {
         return Box::new(MainDungeonScene);
     }
 }

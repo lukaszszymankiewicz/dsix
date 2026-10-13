@@ -6,12 +6,10 @@ use crate::entity::{ENTITY_STAIRS_TO_LOWER_LEVEL, EntityType, Entity};
 use crate::dice::throw_k6_dice;
 use crate::gfx::char_in_image;
 
-pub static BASE_ROOM_SIZE                           : usize = 9;
-
+pub static BASE_ROOM_SIZE_ON_SCREEN                 : usize = 9;
     static CHANCE_FOR_ROOM_TO_HAVE_ANY_EXIT_BLOCKED : usize = 3;
-    static MAX_LEN_OF_PATH_TO_THE_EXIT              : usize = 6;
-    static BASE_LEVEL_H                             : usize = 8;
-    static BASE_LEVEL_W                             : usize = 8;
+    static BASE_LEVEL_H                             : usize = 4;
+    static BASE_LEVEL_W                             : usize = 4;
 
 struct Room {
     visited: bool,
@@ -132,13 +130,13 @@ impl Dungeon {
 
         self.unblock_all_exists_from_room(init_row, init_col);
         self.set_room_as_visited(init_row, init_col);
-        self.spawn_an_entity_stairs_to_lower_level(init_row, init_col);
+        self.spawn_an_entity_stairs_to_lower_level(init_row, init_col, self.rows+self.cols/2);
 
         // return the starting point of the hero, based on init room
         // TODO: this should be a part of placing an entity?
         return (
-            init_row * BASE_ROOM_SIZE + BASE_ROOM_SIZE/2,
-            init_col * BASE_ROOM_SIZE + BASE_ROOM_SIZE/2
+            init_row * BASE_ROOM_SIZE_ON_SCREEN + BASE_ROOM_SIZE_ON_SCREEN/2,
+            init_col * BASE_ROOM_SIZE_ON_SCREEN + BASE_ROOM_SIZE_ON_SCREEN/2
         );
     }
 
@@ -149,20 +147,23 @@ impl Dungeon {
     }
 
     fn get_room_by_entity_pos(&mut self, x: usize, y: usize) -> &mut Room {
-        return self.get_room(y/BASE_ROOM_SIZE, x/BASE_ROOM_SIZE);
+        return self.get_room(y/BASE_ROOM_SIZE_ON_SCREEN, x/BASE_ROOM_SIZE_ON_SCREEN);
     }
     
     // DUNGEON GFX
     pub fn position_is_an_obstacle(&mut self, x: usize, y: usize) -> bool {
         let room_to_check: &Room = self.get_room_by_entity_pos(x, y);
 
-        match char_in_image(room_to_check.img_idx, x % BASE_ROOM_SIZE, y % BASE_ROOM_SIZE){
+        match char_in_image(room_to_check.img_idx, x % BASE_ROOM_SIZE_ON_SCREEN, y % BASE_ROOM_SIZE_ON_SCREEN){
             '#' => return true, 
             _ => return false
         }
     }
 
     pub fn get_the_image_idx_of_a_room(&mut self, row: usize, col: usize) -> usize {
+        if row >= self.rows { return 0; }
+        if col >= self.cols { return 0; }
+
         return self.get_room(row, col).img_idx;
     }
     
@@ -240,6 +241,9 @@ impl Dungeon {
     }
     
     pub fn room_is_visited(&mut self, row: usize, col: usize) -> bool {
+        if row >= self.rows { return false; }
+        if col >= self.cols { return false; }
+
         return self.get_room(row, col).visited;
     }
     
@@ -265,6 +269,9 @@ impl Dungeon {
     
     // DUNGEON ENTITY
     pub fn get_n_entities_in_room(&mut self, row: usize, col: usize) -> usize {
+        if row >= self.rows { return 0; }
+        if col >= self.cols { return 0; }
+
         return self.get_room(row, col).entities.len();
     }
 
@@ -273,6 +280,9 @@ impl Dungeon {
     }
 
     pub fn there_is_some_entities_in_the_room(&mut self, row: usize, col: usize) -> bool {
+        if row >= self.rows { return false; }
+        if col >= self.cols { return false; }
+
         return self.get_room(row, col).entities.len() > 0;
     }
     
@@ -285,14 +295,14 @@ impl Dungeon {
         };
         
         // add it to the room
-        let entity_room_row: usize = entity_pos_y / BASE_ROOM_SIZE;
-        let entity_room_col: usize = entity_pos_x / BASE_ROOM_SIZE;
+        let entity_room_row: usize = entity_pos_y / BASE_ROOM_SIZE_ON_SCREEN;
+        let entity_room_col: usize = entity_pos_x / BASE_ROOM_SIZE_ON_SCREEN;
 
         self.get_room(entity_room_row, entity_room_col).entities.push(new_entity);
     }
 
-    fn spawn_an_entity_stairs_to_lower_level(&mut self, initial_x: usize, initial_y: usize) {
-        let mut new_path: Path = Path::new(initial_x, initial_y);
+    fn spawn_an_entity_stairs_to_lower_level(&mut self, initial_x: usize, initial_y: usize, dungeon_size: usize) {
+        let mut new_path: Path = Path::new(initial_x, initial_y, dungeon_size);
 
         // initally - all direction are possible, so any way can be chosen
         new_path.add_step_to_fixed_direction(Dir::Up);
@@ -322,8 +332,8 @@ impl Dungeon {
         let exit_room_col = exit_room.unwrap().1;
         
         // place exit on the middle of a room
-        let entity_pos_x = (exit_room_col * BASE_ROOM_SIZE) + (BASE_ROOM_SIZE / 2);
-        let entity_pos_y = (exit_room_row * BASE_ROOM_SIZE) + (BASE_ROOM_SIZE / 2);
+        let entity_pos_x = (exit_room_col * BASE_ROOM_SIZE_ON_SCREEN) + (BASE_ROOM_SIZE_ON_SCREEN / 2);
+        let entity_pos_y = (exit_room_row * BASE_ROOM_SIZE_ON_SCREEN) + (BASE_ROOM_SIZE_ON_SCREEN / 2);
 
         self.spawn_an_entity(ENTITY_STAIRS_TO_LOWER_LEVEL, entity_pos_x, entity_pos_y);
 
@@ -331,10 +341,10 @@ impl Dungeon {
 }
 
 impl Path {
-    fn new(initial_x: usize, initial_y: usize) -> Path {
+    fn new(initial_x: usize, initial_y: usize, dungeon_size: usize) -> Path {
         let new_path = Path {
             steps: vec![(initial_x, initial_y)],
-            max_len: MAX_LEN_OF_PATH_TO_THE_EXIT,
+            max_len: (dungeon_size+2) / 2,
             possible_next_steps: Vec::new()
         };
         return new_path;

@@ -1,10 +1,8 @@
 use std::collections::VecDeque;
 use std::io::{Write};
 use std::io;
-use crate::scenes::MainDungeonScene;
 use crossterm::{cursor, execute};
-use crossterm::terminal::{ClearType, Clear, enable_raw_mode, disable_raw_mode};
-use crossterm::terminal::{EnterAlternateScreen, LeaveAlternateScreen};
+use crossterm::terminal::{EnterAlternateScreen, LeaveAlternateScreen, ClearType, Clear, enable_raw_mode, disable_raw_mode};
 use crate::RenderableScene;
 use crate::gfx::Layout;
 use crate::dir::{Dir};

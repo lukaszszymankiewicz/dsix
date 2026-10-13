@@ -1,6 +1,6 @@
-use crate::dungeon::BASE_ROOM_SIZE;
+use crate::dungeon::BASE_ROOM_SIZE_ON_SCREEN;
 use crate::game::GameVars;
-use crate::gfx::{TerminalImage, RenderableContent, GFX_IDX};
+use crate::gfx::{TerminalImage, RenderableContent, GFX_IDX, HorizontalJustification};
 
 
 pub struct WindowMainMapContents;
@@ -15,10 +15,10 @@ impl RenderableContent for WindowMainMapContents {
         let camera_st_y = if vars.hero_pos_y >= win_h / 2 { vars.hero_pos_y - win_h / 2 } else { 0 };
         let camera_end_y = vars.hero_pos_y + win_h / 2;
 
-        let st_cell_left = camera_st_x / BASE_ROOM_SIZE;
-        let end_cell_right = camera_end_x / BASE_ROOM_SIZE;
-        let st_cell_up = camera_st_y / BASE_ROOM_SIZE;
-        let end_cell_down = camera_end_y / BASE_ROOM_SIZE;
+        let st_cell_left = camera_st_x / BASE_ROOM_SIZE_ON_SCREEN;
+        let end_cell_right = camera_end_x / BASE_ROOM_SIZE_ON_SCREEN;
+        let st_cell_up = camera_st_y / BASE_ROOM_SIZE_ON_SCREEN;
+        let end_cell_down = camera_end_y / BASE_ROOM_SIZE_ON_SCREEN;
         
         // get room images and their position on the window
         // x_pad and y_pad are calculated to know if window slices the image (from left and up).
@@ -29,8 +29,8 @@ impl RenderableContent for WindowMainMapContents {
                 let x_pad: isize = (vars.hero_pos_x as isize) - (win_w / 2) as isize;
                 let y_pad: isize = (vars.hero_pos_y as isize) - (win_h / 2) as isize;
 
-                let x = ((col * BASE_ROOM_SIZE) as isize) - x_pad;
-                let y = ((row * BASE_ROOM_SIZE) as isize) - y_pad;
+                let x = ((col * BASE_ROOM_SIZE_ON_SCREEN) as isize) - x_pad;
+                let y = ((row * BASE_ROOM_SIZE_ON_SCREEN) as isize) - y_pad;
                 
                 let idx: usize = vars.dungeon.get_the_image_idx_of_a_room(row, col);
 
@@ -39,11 +39,6 @@ impl RenderableContent for WindowMainMapContents {
                     imgs.push(TerminalImage::new(GFX_IDX::CORRIDOR_UNKNOWN, x, y));
                 } else {
                     imgs.push(TerminalImage::new(idx, x, y));
-                }
-
-                // if there is no entity to render, just follow along
-                if vars.dungeon.room_is_visited(row, col) {
-                    continue
                 }
 
                 for idx in 0..vars.dungeon.get_n_entities_in_room(row, col) {
@@ -95,18 +90,38 @@ impl RenderableContent for DebugWindowMainMapContents {
     }
 }
 
+fn justify_text() {
+
+}
+
+
 pub struct GreetingWindowContent;
 impl RenderableContent for GreetingWindowContent {
-    fn render(&self, game: &mut GameVars, _rows: usize, _cols: usize) -> Vec<TerminalImage> {
+    fn render(&self, _game: &mut GameVars, rows: usize, cols: usize) -> Vec<TerminalImage> {
         let mut imgs = Vec::new();
 
         // Values
-        imgs.push(TerminalImage::with_text("LEVEL 1".to_string(), 12, 6));
-        imgs.push(TerminalImage::with_text("(press any key)".to_string(), 9, 8));
+        imgs.push(TerminalImage::with_horizontal_justified_text(
+                "LEVEL 1".to_string(),
+                HorizontalJustification::Center,
+                0,
+                6,
+                rows,
+                cols,
+        ));
+        imgs.push(TerminalImage::with_horizontal_justified_text(
+            "(press any key)".to_string(),
+            HorizontalJustification::Center,
+            0,
+            8,
+            rows,
+            cols,
+        ));
 
         imgs 
     }
 }
+
 pub struct WindowHeroStatsContent;
 impl RenderableContent for WindowHeroStatsContent {
     fn render(&self, game: &mut GameVars, _rows: usize, _cols: usize) -> Vec<TerminalImage> {
