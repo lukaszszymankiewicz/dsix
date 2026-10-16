@@ -1,3 +1,5 @@
+#![allow(dead_code)]
+
 use rand::prelude::IndexedRandom;
 
 use crate::Dir;
@@ -11,11 +13,11 @@ pub static BASE_ROOM_SIZE_ON_SCREEN                 : usize = 9;
     static BASE_LEVEL_H                             : usize = 4;
     static BASE_LEVEL_W                             : usize = 4;
 
-struct Room {
-    visited: bool,
-    exits: [bool; 4],
-    img_idx: usize,
-    entities: Vec<Entity>
+pub struct Room {
+    pub visited: bool,
+    pub exits: [bool; 4],
+    pub img_idx: usize,
+    pub entities: Vec<Entity>
 }
 
 #[derive(Copy, Clone)]
@@ -65,6 +67,7 @@ impl Room {
             return 0;
         }
         self.visited = true; 
+        self.update_the_associated_img_idx();
 
         return 1;
     }
@@ -75,10 +78,12 @@ impl Room {
 
     fn block_exit(&mut self, dir: Dir) {
         self.exits[dir as usize] = false; 
+        self.update_the_associated_img_idx();
     }
 
     fn unblock_exit(&mut self, dir: Dir) {
         self.exits[dir as usize] = true; 
+        self.update_the_associated_img_idx();
     }
 
 }
@@ -106,6 +111,17 @@ impl Dungeon {
         return new_dungeon;
     }
 
+    pub fn empty() -> Dungeon {
+        let new_dungeon = Dungeon {
+            level_number: 0,
+            rows: 0,
+            cols: 0,
+            rooms: Vec::new(),
+        };
+
+        return new_dungeon;
+    }
+
     pub fn init(&mut self) -> (usize, usize) {
         let init_row: usize = self.rows/2;
         let init_col: usize = self.cols/2;
@@ -128,13 +144,7 @@ impl Dungeon {
                 self.block_random_exit_of_room(row, col);
             }
         }
-        
-        for row in 0..self.rows {
-            for col in 0..self.cols {
-                self.get_room(row, col).update_the_associated_img_idx();
-            }
-        }
-
+         
         self.unblock_all_exists_from_room(init_row, init_col);
         self.set_room_as_visited(init_row, init_col);
         self.spawn_an_entity_stairs_to_lower_level(init_row, init_col, self.rows+self.cols/2);
@@ -148,20 +158,25 @@ impl Dungeon {
     }
 
     // DUNGEON ROOM
-    fn get_room(&mut self, row: usize, col: usize) -> &mut Room {
+    pub fn get_room(&mut self, row: usize, col: usize) -> Option<&mut Room> {
         // rooms coords start from uppper-left corner of the Dungeon
-        return self.rooms.get_mut(self.rows * row + col).unwrap()
+        return self.rooms.get_mut(self.rows * row + col);
     }
 
-    fn get_room_by_entity_pos(&mut self, x: usize, y: usize) -> &mut Room {
+    fn get_room_by_entity_pos(&mut self, x: usize, y: usize) -> Option<&mut Room> {
         return self.get_room(y/BASE_ROOM_SIZE_ON_SCREEN, x/BASE_ROOM_SIZE_ON_SCREEN);
     }
     
     // DUNGEON GFX
     pub fn position_is_an_obstacle(&mut self, x: usize, y: usize) -> Obstacle {
         let mut collider: Obstacle = Obstacle::Nothing;
+        
+        let room_to_check: &Room;
 
-        let room_to_check: &Room = self.get_room_by_entity_pos(x, y);
+        match self.get_room_by_entity_pos(x, y) {
+            Some(room) => room_to_check = room,
+            None => return collider,
+        }
 
         match char_in_image(room_to_check.img_idx, x % BASE_ROOM_SIZE_ON_SCREEN, y % BASE_ROOM_SIZE_ON_SCREEN){
             '#' => collider = Obstacle::Wall, 
@@ -185,10 +200,10 @@ impl Dungeon {
     }
 
     pub fn get_the_image_idx_of_a_room(&mut self, row: usize, col: usize) -> usize {
-        if row >= self.rows { return 0; }
-        if col >= self.cols { return 0; }
-
-        return self.get_room(row, col).img_idx;
+        match self.get_room(row, col) {
+            Some(room) => return room.img_idx,
+            None => return 0,
+        }
     }
     
     // DUNGEON ROOM EXITS
@@ -203,10 +218,14 @@ impl Dungeon {
     }
 
     fn block_single_exit_from_room(&mut self, row: usize, col: usize, dir: Dir) {
-        self.get_room(row, col).block_exit(dir);
-
-        if let Some((neighboour_row, neighbour_col)) = self.get_neighbor_room_coords(row, col, dir) {
-            self.get_room(neighboour_row, neighbour_col).block_exit(dir.opposite());
+        match self.get_room(row, col) {
+            Some(room) => room.block_exit(dir),
+            None => (),
+        }
+        
+        match self.get_neighbor_room_coords(row, col, dir) {
+            Some((n_row, n_col)) => self.get_room(n_row, n_col).unwrap().block_exit(dir.opposite()),
+            None => (),
         }
     }
 
@@ -223,15 +242,19 @@ impl Dungeon {
     }
 
     fn unblock_single_exit_from_room(&mut self, row: usize, col: usize, dir: Dir) {
-        self.get_room(row, col).unblock_exit(dir);
-
-        if let Some((neighboour_row, neighbour_col)) = self.get_neighbor_room_coords(row, col, dir) {
-            self.get_room(neighboour_row, neighbour_col).unblock_exit(dir.opposite());
+        match self.get_room(row, col) {
+            Some(room) => room.unblock_exit(dir),
+            None => (),
+        }
+        
+        match self.get_neighbor_room_coords(row, col, dir) {
+            Some((n_row, n_col)) => self.get_room(n_row, n_col).unwrap().unblock_exit(dir.opposite()),
+            None => (),
         }
     }
 
     fn block_random_exit_of_room(&mut self, row: usize, col: usize) {
-        let exits = self.get_room(row, col).exits;
+        let exits = self.get_room(row, col).unwrap().exits;
 
         // nothing more to block
         if exits == [false; 4] {
@@ -261,53 +284,66 @@ impl Dungeon {
     
     // DUNGEON VISIT
     fn set_room_as_visited(&mut self, row: usize, col: usize) -> usize {
-        return self.get_room(row, col).visit();
+        match self.get_room(row, col) {
+            Some(room) => return room.visit(),
+            None => return 0,
+        }
     }
     
     pub fn room_is_visited(&mut self, row: usize, col: usize) -> bool {
-        if row >= self.rows { return false; }
-        if col >= self.cols { return false; }
-
-        return self.get_room(row, col).visited;
+        match self.get_room(row, col) {
+            Some(room) => return room.visited,
+            None => return false,
+        }
     }
     
     pub fn visit_the_room_using_entity_pos(&mut self, x: usize, y: usize) -> usize {
-        let room: &mut Room = self.get_room_by_entity_pos(x, y);
-
-        if room.visited == false {
-            room.visit();
-            return 1;
-        }
-
-        return 0;
+        match self.get_room_by_entity_pos(x, y){
+            Some(room) => {
+                if !room.visited {
+                    room.visit();
+                    return 1; 
+                }
+                return 0;
+            },
+            None => return 0,
+        };
     }
 
     // DUNGEON DEBUG
     pub fn set_all_rooms_as_visited(&mut self) {
         for row in 0..self.rows {
             for col in 0..self.cols {
-                let _ = self.get_room(row, col).visit();
+                let _ = self.get_room(row, col).unwrap().visit();
             }
         }
     }
     
     // DUNGEON ENTITY
     pub fn get_n_entities_in_room(&mut self, row: usize, col: usize) -> usize {
-        if row >= self.rows { return 0; }
-        if col >= self.cols { return 0; }
+        let mut n: usize = 0;
 
-        return self.get_room(row, col).entities.len();
+        match self.get_room(row, col) {
+            Some(room) => n = room.entities.len(), 
+            None => (),
+        }
+
+        return n;
     }
 
     pub fn get_entity_in_room_by_idx(&mut self, row: usize, col: usize, idx: usize) -> &Entity {
-        return &self.get_room(row, col).entities[idx];
+        return &self.get_room(row, col).unwrap().entities[idx];
     }
 
     pub fn there_is_some_entities_in_the_room(&mut self, row: usize, col: usize) -> bool {
-        if row >= self.rows { return false; }
-        if col >= self.cols { return false; }
+        let mut is_it: bool = false;
 
-        return self.get_room(row, col).entities.len() > 0;
+        match self.get_room(row, col) {
+            Some(room) => is_it = room.entities.len() > 0, 
+            None => (),
+        }
+
+        return is_it;
     }
     
     // DUNGEON SPAWNING ENTITIES
@@ -321,8 +357,11 @@ impl Dungeon {
         // add it to the room
         let entity_room_row: usize = entity_pos_y / BASE_ROOM_SIZE_ON_SCREEN;
         let entity_room_col: usize = entity_pos_x / BASE_ROOM_SIZE_ON_SCREEN;
-
-        self.get_room(entity_room_row, entity_room_col).entities.push(new_entity);
+        
+        match self.get_room(entity_room_row, entity_room_col) {
+            Some(room) => room.entities.push(new_entity),
+            None => panic!(),
+        }
     }
 
     fn spawn_an_entity_stairs_to_lower_level(&mut self, initial_x: usize, initial_y: usize, dungeon_size: usize) {
@@ -340,7 +379,7 @@ impl Dungeon {
             last_step_x = last_step.unwrap().0;
             last_step_y = last_step.unwrap().1;
 
-            let possible_exits = self.get_room(last_step_x, last_step_y).exits;
+            let possible_exits = self.get_room(last_step_x, last_step_y).unwrap().exits;
             new_path.check_possible_next_steps(possible_exits);
 
             if new_path.possible_next_steps.len() == 0 || new_path.steps.len() >= new_path.max_len {

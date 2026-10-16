@@ -32,11 +32,16 @@ impl RenderableContent for WindowMainMapContents {
                 let x = ((col * BASE_ROOM_SIZE_ON_SCREEN) as isize) - x_pad;
                 let y = ((row * BASE_ROOM_SIZE_ON_SCREEN) as isize) - y_pad;
                 
-                let idx: usize = vars.dungeon.get_the_image_idx_of_a_room(row, col);
+                // defualt img index for unknown room to render
+                let mut idx: usize = 0;
+
+                idx = vars.dungeon.get_the_image_idx_of_a_room(row, col);
 
                 // FOG OF WAR
                 if !vars.dungeon.room_is_visited(row, col) {
+                    // do not render anything more
                     imgs.push(TerminalImage::new(GFX_IDX::CORRIDOR_UNKNOWN, x, y));
+                    continue
                 } else {
                     imgs.push(TerminalImage::new(idx, x, y));
                 }
@@ -64,6 +69,7 @@ impl RenderableContent for WindowMainMapContents {
     }
 }
 
+#[allow(unused)]
 pub struct DebugWindowMainMapContents;
 impl RenderableContent for DebugWindowMainMapContents {
     fn render(&self, vars: &mut GameVars, _rows: usize, _cols: usize) -> Vec<TerminalImage> {
@@ -72,8 +78,9 @@ impl RenderableContent for DebugWindowMainMapContents {
 
         for row in 0..vars.dungeon.rows {
             for col in 0..vars.dungeon.cols {
-
-                let idx: usize = vars.dungeon.get_the_image_idx_of_a_room(row, col);
+                
+                // we are safe here, we do not expect the room to be nonexisten in this coords
+                let idx: usize = vars.dungeon.get_room(row, col).unwrap().img_idx;
 
                 imgs.push(TerminalImage::with_debug_text(idx, col.try_into().unwrap(), row.try_into().unwrap()));
             }
@@ -90,19 +97,14 @@ impl RenderableContent for DebugWindowMainMapContents {
     }
 }
 
-fn justify_text() {
-
-}
-
-
 pub struct GreetingWindowContent;
 impl RenderableContent for GreetingWindowContent {
-    fn render(&self, _game: &mut GameVars, rows: usize, cols: usize) -> Vec<TerminalImage> {
+    fn render(&self, game: &mut GameVars, rows: usize, cols: usize) -> Vec<TerminalImage> {
         let mut imgs = Vec::new();
 
         // Values
         imgs.push(TerminalImage::with_horizontal_justified_text(
-                "LEVEL 1".to_string(),
+                format!("LEVEL  {}", game.dungeon.level_number),
                 HorizontalJustification::Center,
                 0,
                 6,
@@ -174,25 +176,6 @@ impl RenderableContent for WindowLogsContent {
         let mut i: isize = 0;
         let mut imgs = Vec::new();
         
-        // inital logs
-        if vars.logs.len() == 0 {
-
-            for row in 0..vars.dungeon.rows {
-                for col in 0..vars.dungeon.cols {
-                        
-                    let mut exit_coord_string: String = String::new();
-                    exit_coord_string.push_str(&col.to_string());
-                    exit_coord_string.push(',');
-                    exit_coord_string.push_str(&row.to_string());
-                    
-                    // this is just a debug info, it should not be used anywhere else
-                    if vars.dungeon.there_is_some_entities_in_the_room(row, col) {
-                        imgs.push(TerminalImage::with_text(exit_coord_string, 0, 0));
-                    }
-                }
-            }
-        }
-
         for s in vars.logs.iter().rev() { 
 
             if i > log_size { break; }

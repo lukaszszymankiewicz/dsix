@@ -6,5 +6,10 @@ Game is a recreation of a paper-and-pen game I had created back in the high-scho
 
 Project is used to teach me Rust basics.
 
+Controls:
+
+arrows - moving around
+q - exit game
+
 
 ![gameplay](screenshot.gif)

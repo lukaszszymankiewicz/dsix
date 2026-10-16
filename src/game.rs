@@ -1,3 +1,5 @@
+#![allow(dead_code)]
+
 use std::collections::VecDeque;
 use std::io::{Write};
 use std::io;
@@ -41,15 +43,12 @@ pub struct GameVars {
 impl Game{
     pub fn new(initial_scene: Box<dyn RenderableScene>) -> Game {
         
-        let hero_init_pos_x: usize;
-        let hero_init_pos_y: usize;
-        
         let mut game: Game =  Game {
             layout: Layout::new(),
             screen_output: io::stdout(),
             scene: initial_scene,
             vars: GameVars {
-                dungeon: Dungeon::new(1),
+                dungeon: Dungeon::empty(),
                 hero_pos_x: 0,
                 hero_pos_y: 0,
                 attack: BASE_ATTACK,
@@ -59,10 +58,8 @@ impl Game{
                 logs: VecDeque::new(),
             }
         };
-        (hero_init_pos_x, hero_init_pos_y) = game.vars.dungeon.init();
 
-        game.vars.hero_pos_x = hero_init_pos_x;
-        game.vars.hero_pos_y = hero_init_pos_y;
+        game.vars.enter_new_level();
 
         game.update_the_layout();
 
@@ -108,7 +105,7 @@ impl Game{
 
     pub fn update_the_layout(&mut self) {
         self.layout.windows.clear();
-        self.clear_pysical_terminal();
+        let _ = self.clear_pysical_terminal();
         self.scene.fill_the_layout(&mut self.layout);
     }
 
@@ -139,6 +136,21 @@ impl Game{
 
 impl GameVars {
 
+    pub fn enter_new_level(&mut self) -> () {
+        let new_level_number = self.dungeon.level_number + 1;
+        let hero_init_pos_x: usize;
+        let hero_init_pos_y: usize;
+
+        self.dungeon = Dungeon::new(new_level_number);
+
+        (hero_init_pos_x, hero_init_pos_y) = self.dungeon.init();
+
+        self.hero_pos_x = hero_init_pos_x;
+        self.hero_pos_y = hero_init_pos_y;
+
+        self.logs.clear();
+    }
+
     pub fn move_hero(&mut self, dir: Dir) -> ControlSignal {
         let mut new_x: usize = self.hero_pos_x;
         let mut new_y: usize = self.hero_pos_y;
@@ -161,9 +173,10 @@ impl GameVars {
                 self.add_log("You went into wall...".to_string());
             }
             Obstacle::Exit => {
-                self.hero_pos_y = new_y;
-                self.hero_pos_x = new_x;
                 self.add_log("You have found exit!".to_string());
+                self.enter_new_level();
+
+                return ControlSignal::ChangeScene;
             }
         }
         

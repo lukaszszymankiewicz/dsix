@@ -32,6 +32,7 @@ impl GFX_IDX {
     pub const DECORATION_SKULL       : usize = 19 ;
 }
 
+#[allow(unused)]
 #[derive(Clone)]
 pub enum HorizontalJustification {
     Left = 0,
@@ -177,6 +178,7 @@ impl TerminalImage {
         }
     }
 
+    #[allow(unused)]
     pub fn with_debug_text(idx: usize, pos_x: isize, pos_y: isize) -> TerminalImage {
         let raw = &GRAPHICS[idx];
 

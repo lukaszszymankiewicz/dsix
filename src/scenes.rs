@@ -46,7 +46,7 @@ impl RenderableScene for MainDungeonScene {
     }
 
     fn dispatch_scene(&self, _vars: &mut GameVars) -> Box<dyn RenderableScene> {
-        return Box::new(MainDungeonScene);
+        return Box::new(GreetingScene);
     }
 }
 
