@@ -9,6 +9,7 @@ Project is used to teach me Rust basics.
 Controls:
 
 arrows - moving around
+
 q - exit game
 
 

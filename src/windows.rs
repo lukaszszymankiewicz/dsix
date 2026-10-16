@@ -32,10 +32,7 @@ impl RenderableContent for WindowMainMapContents {
                 let x = ((col * BASE_ROOM_SIZE_ON_SCREEN) as isize) - x_pad;
                 let y = ((row * BASE_ROOM_SIZE_ON_SCREEN) as isize) - y_pad;
                 
-                // defualt img index for unknown room to render
-                let mut idx: usize = 0;
-
-                idx = vars.dungeon.get_the_image_idx_of_a_room(row, col);
+                let idx: usize = vars.dungeon.get_the_image_idx_of_a_room(row, col);
 
                 // FOG OF WAR
                 if !vars.dungeon.room_is_visited(row, col) {
