@@ -6,6 +6,7 @@ mod game;
 mod gfx;
 mod windows;
 mod scenes;
+mod termrend;
 
 use crate::gfx::RenderableScene;
 use crate::game::Game;

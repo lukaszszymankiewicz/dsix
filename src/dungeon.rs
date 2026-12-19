@@ -1,11 +1,9 @@
 #![allow(dead_code)]
 
-use rand::prelude::IndexedRandom;
-
 use crate::Dir;
 use crate::gfx::GFX_IDX;
 use crate::entity::{ENTITY_STAIRS_TO_LOWER_LEVEL, EntityType, Entity};
-use crate::dice::throw_k6_dice;
+use crate::dice::{random_below, throw_k6_dice};
 use crate::gfx::char_in_image;
 
 pub static BASE_ROOM_SIZE_ON_SCREEN                 : usize = 9;
@@ -469,6 +467,6 @@ impl Path {
     }
 
     fn choose_random_possible_step(&mut self) -> Dir  {
-        return *self.possible_next_steps.choose(&mut rand::rng()).unwrap();
+        return self.possible_next_steps[random_below(self.possible_next_steps.len())];
     }
 }

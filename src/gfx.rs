@@ -1,7 +1,7 @@
-use crossterm::{queue, cursor, style};
-use std::io;
+use std::borrow::Cow;
 
 use crate::game::{GameVars, ControlSignal};
+use crate::termrend::TermRend;
 
 #[allow(nonstandard_style)]
 #[non_exhaustive]
@@ -75,7 +75,7 @@ struct RawImage {
 
 #[derive(Clone)]
 pub struct TerminalImage {
-    gfx: String,
+    gfx: Cow<'static, str>,
     rows: usize,
     cols: usize,
     pos_x: isize,
@@ -127,7 +127,7 @@ impl TerminalImage {
         let raw = &GRAPHICS[idx];
         
         return TerminalImage{
-            gfx: raw.gfx.to_string(),
+            gfx: Cow::Borrowed(raw.gfx),
             rows: raw.rows,
             cols: raw.cols,
             pos_x: pos_x,
@@ -140,7 +140,7 @@ impl TerminalImage {
     pub fn with_text(text: String, pos_x: isize, pos_y: isize) -> TerminalImage {
         let len = text.len();
         TerminalImage {
-            gfx: text,
+            gfx: Cow::Owned(text),
             rows: 1,
             cols: len,
             pos_x,
@@ -168,7 +168,7 @@ impl TerminalImage {
         };
 
         TerminalImage {
-            gfx: text,
+            gfx: Cow::Owned(text),
             rows: 1,
             cols: len,
             pos_x: justified_pos_x,
@@ -183,7 +183,7 @@ impl TerminalImage {
         let raw = &GRAPHICS[idx];
 
         TerminalImage {
-            gfx: raw.debug.to_string(),
+            gfx: Cow::Borrowed(raw.debug),
             rows: 1,
             cols: 1,
             pos_x,
@@ -251,19 +251,16 @@ impl Layout {
         self.windows.push(TerminalWindow::new(Box::new(content), rows, cols, pos_x, pos_y, border, bg));
     }
 
-    pub fn render_single_window(&mut self, idx: usize, output: &mut io::Stdout) {
+    pub fn render_single_window(&mut self, idx: usize, renderer: &mut TermRend) {
         let wind = &mut self.windows[idx];
 
         if wind.vborder.is_some() && wind.hborder.is_some() {
             for y in 0..wind.rows {
-                queue!(output, cursor::MoveTo( (wind.pos_x - 1) as u16, (wind.pos_y + y) as u16)).unwrap();
-                queue!(output, style::Print(&wind.vborder.as_ref().unwrap())).unwrap();
+                renderer.add_str(wind.pos_y + y, wind.pos_x - 1, wind.vborder.as_ref().unwrap()).unwrap();
             }
 
-            queue!(output, cursor::MoveTo( (wind.pos_x - 1) as u16, (wind.pos_y - 1) as u16)).unwrap();
-            queue!(output, style::Print(&wind.hborder.as_ref().unwrap())).unwrap();
-            queue!(output, cursor::MoveTo( (wind.pos_x - 1) as u16, (wind.pos_y + wind.rows) as u16)).unwrap();
-            queue!(output, style::Print(&wind.hborder.as_ref().unwrap())).unwrap();
+            renderer.add_str(wind.pos_y - 1, wind.pos_x - 1, wind.hborder.as_ref().unwrap()).unwrap();
+            renderer.add_str(wind.pos_y + wind.rows, wind.pos_x - 1, wind.hborder.as_ref().unwrap()).unwrap();
         }
 
         for img in &wind.imgs {
@@ -314,11 +311,11 @@ impl Layout {
                     // img_line = &img.gfx;
                     img_line = &img.gfx[left .. right];
 
-                    queue!(output, cursor::MoveTo(
-                            (wind.pos_x as isize + img.pos_x + trim_left) as u16,
-                            (wind.pos_y as isize + img.pos_y + line as isize) as u16,
-                        )).unwrap();
-                    queue!(output, style::Print(img_line)).unwrap();
+                    renderer.add_str(
+                            (wind.pos_y as isize + img.pos_y + line as isize) as usize,
+                            (wind.pos_x as isize + img.pos_x + trim_left) as usize,
+                            img_line,
+                        ).unwrap();
                 }
             }
         }

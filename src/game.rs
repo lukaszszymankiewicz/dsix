@@ -1,20 +1,19 @@
 #![allow(dead_code)]
 
 use std::collections::VecDeque;
-use std::io::{Write};
-use std::io;
-use crossterm::{cursor, execute};
-use crossterm::terminal::{EnterAlternateScreen, LeaveAlternateScreen, ClearType, Clear, enable_raw_mode, disable_raw_mode};
 use crate::RenderableScene;
 use crate::gfx::Layout;
 use crate::dir::{Dir};
 use crate::dungeon::{Dungeon, Obstacle};
+use crate::termrend::TermRend;
 
 static BASE_ARMOR                  : usize = 0;
 static BASE_SPEED                  : usize = 2;
 static BASE_ATTACK                 : usize = 2;
 static BASE_EXP                    : usize = 0;
 static LOG_SIZE                    : usize = 3;
+static SCREEN_ROWS                 : usize = 25;
+static SCREEN_COLS                 : usize = 72;
 
 pub enum ControlSignal {
     DoNothingBitchSlap,
@@ -26,7 +25,7 @@ pub struct Game {
     pub layout: Layout,
     pub scene: Box<dyn RenderableScene>,
     pub vars: GameVars,
-    pub screen_output: io::Stdout,
+    pub renderer: TermRend,
 }
 
 pub struct GameVars {
@@ -45,7 +44,7 @@ impl Game{
         
         let mut game: Game =  Game {
             layout: Layout::new(),
-            screen_output: io::stdout(),
+            renderer: TermRend::new(SCREEN_ROWS, SCREEN_COLS),
             scene: initial_scene,
             vars: GameVars {
                 dungeon: Dungeon::empty(),
@@ -67,23 +66,23 @@ impl Game{
     }
     
     pub fn prepare_pysical_terminal(&mut self) -> Result<(), Box<dyn std::error::Error>> {
-        execute!(&self.screen_output, EnterAlternateScreen)?;
-        execute!(&self.screen_output, Clear(ClearType::All))?;
-        execute!(&self.screen_output, cursor::Hide)?;
-        enable_raw_mode()?;
-        Ok(())
+        self.renderer.enter_alt_screen()?;
+        self.renderer.clear()?;
+        self.renderer.hide_cursor()?;
+        self.renderer.enable_raw_mode()?;
+        return Ok(());
     }
 
     pub fn leave_pysical_terminal(&mut self) -> Result<(), Box<dyn std::error::Error>> {
-        execute!(&self.screen_output, LeaveAlternateScreen)?;
-        disable_raw_mode()?; 
-        execute!(&self.screen_output, cursor::Show)?;
-        Ok(())
+        self.renderer.leave_alt_screen()?;
+        self.renderer.disable_raw_mode()?;
+        self.renderer.show_cursor()?;
+        return Ok(());
     }
 
     pub fn clear_pysical_terminal(&mut self) -> Result<(), Box<dyn std::error::Error>> {
-        execute!(&self.screen_output, Clear(ClearType::All))?;
-        Ok(())
+        self.renderer.clear()?;
+        return Ok(());
     }
 
     pub fn render_current_scene(&mut self) {
@@ -95,12 +94,12 @@ impl Game{
                 wind.push_images(imgs);
             }
 
-            self.layout.render_single_window(w, &mut self.screen_output);
+            self.layout.render_single_window(w, &mut self.renderer);
         }
     }
 
     pub fn flush_screen(&mut self) {
-        let _ = self.screen_output.flush();
+        let _ = self.renderer.render();
     }
 
     pub fn update_the_layout(&mut self) {

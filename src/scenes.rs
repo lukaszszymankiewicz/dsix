@@ -1,5 +1,5 @@
 use crate::gfx::{Layout, RenderableScene};
-use crossterm::event::{KeyCode, KeyEvent, Event, read};
+use crate::termrend::{Key, read_key};
 use crate::dir::{Dir};
 
 use crate::game::{GameVars, ControlSignal};
@@ -31,13 +31,14 @@ impl RenderableScene for MainDungeonScene {
         
         let control_signal: ControlSignal;
 
-        match read() {
+        match read_key() {
             Ok(k) => match k {
-                Event::Key(KeyEvent{code: KeyCode::Up, ..}) => control_signal = vars.move_hero(Dir::Up),
-                Event::Key(KeyEvent{code: KeyCode::Down, ..}) => control_signal = vars.move_hero(Dir::Down),
-                Event::Key(KeyEvent{code: KeyCode::Right, ..}) => control_signal = vars.move_hero(Dir::Right),
-                Event::Key(KeyEvent{code: KeyCode::Left, ..}) => control_signal = vars.move_hero(Dir::Left),
-                _ => control_signal = ControlSignal::ExitGame,
+                Key::Up => control_signal = vars.move_hero(Dir::Up),
+                Key::Down => control_signal = vars.move_hero(Dir::Down),
+                Key::Right => control_signal = vars.move_hero(Dir::Right),
+                Key::Left => control_signal = vars.move_hero(Dir::Left),
+                Key::Quit => control_signal = ControlSignal::ExitGame,
+                Key::Other => control_signal = ControlSignal::DoNothingBitchSlap,
             },
             Err(_) => control_signal = ControlSignal::ExitGame,
         };
@@ -62,9 +63,9 @@ impl RenderableScene for GreetingScene {
 
         let control_signal: ControlSignal;
 
-        match read() {
+        match read_key() {
             Ok(k) => match k {
-                Event::Key(KeyEvent{code: KeyCode::Left, ..}) => control_signal = ControlSignal::ExitGame,
+                Key::Quit => control_signal = ControlSignal::ExitGame,
                 _ => control_signal = ControlSignal::ChangeScene,
             },
             Err(_) => todo!(),
